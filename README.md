@@ -2,11 +2,16 @@ PageRank, Personalized PageRank, RWR iteration
 
 ## Environment / setup
 
-numpy>=2.0 \n
-scipy>=1.11 \n
-pandas>=2.0 \n
-networkx>=3.0   # test \n
-pytest>=7.0     # test \n
+numpy>=2.0  
+
+scipy>=1.11  
+
+pandas>=2.0  
+
+networkx>=3.0   # test  
+
+pytest>=7.0     # test  
+
 
 
 ## Author
