@@ -25,8 +25,7 @@ def power_iteration(M: sp.csr_matrix, V: np.ndarray, beta: float,
     V = np.asarray(V, dtype=np.float64)
     if V.ndim == 1:
         V = V[:, None]
-    n, q = V.shape
-    R = np.full((n, q), 1.0 / n, dtype=np.float64)
+    R = V.copy()
     t0 = time.perf_counter()
     it = 0
     for it in range(1, max_iter + 1):

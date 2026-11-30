@@ -3,10 +3,11 @@ from pathlib import Path
 
 import networkx as nx
 import numpy as np
+import scipy.sparse as sp
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from coralink.data import adjacency, load_cora
-from coralink.ranking import pagerank, personalized_pagerank, random_walk_with_restart, transition_matrix
+from coralink.ranking import (pagerank, personalized_pagerank, random_walk_with_restart, transition_matrix)
 
 
 def _nx_scores(n, edges, beta, pers=None):
@@ -19,7 +20,6 @@ def _nx_scores(n, edges, beta, pers=None):
 
 
 def test_course_example_spider_trap():
-    # DM_11 p.33: beta=0.8 -> [7/33, 5/33, 21/33]
     edges = np.array([[0, 0], [0, 1], [1, 0], [1, 2], [2, 2]])
     M = transition_matrix(adjacency(3, edges))
     r = pagerank(M, 0.8, tol=1e-14).scores[:, 0]
@@ -27,7 +27,6 @@ def test_course_example_spider_trap():
 
 
 def test_course_example_topic_specific():
-    # DM_11 p.46: S={1}, beta=0.8 -> [0.294, 0.118, 0.327, 0.261]
     edges = np.array([[0, 1], [0, 2], [1, 0], [2, 3], [3, 2]])
     M = transition_matrix(adjacency(4, edges))
     r = random_walk_with_restart(M, [0], 0.8, tol=1e-14).scores[:, 0]
@@ -47,6 +46,30 @@ def test_matches_networkx_on_cora():
         pers = np.zeros(n)
         pers[s] = 1.0 / len(s)
         assert np.abs(res[:, k] - _nx_scores(n, edges, 0.85, pers)).max() < 1e-9
+
+
+def test_rwr_equals_ppr_on_out_neighbours():
+    cora = load_cora()
+    for und in (False, True):
+        A = adjacency(cora.n, cora.edges, undirected=und)
+        M = transition_matrix(A)
+        for q in (0, 100, 1000):
+            nb = A[q].indices
+            if len(nb) == 0:
+                continue
+            r = random_walk_with_restart(M, [q], 0.85, tol=1e-14).scores[:, 0]
+            p = personalized_pagerank(M, [nb], 0.85, tol=1e-14).scores[:, 0]
+            m = np.ones(cora.n, bool)
+            m[q] = False
+            assert np.allclose(r[m] / r[m].sum(), p[m] / p[m].sum(), atol=1e-10)
+
+
+def test_scores_are_distributions():
+    cora = load_cora()
+    M = transition_matrix(adjacency(cora.n, cora.edges, undirected=True))
+    res = random_walk_with_restart(M, [1, 2, 3], 0.85)
+    assert np.allclose(res.scores.sum(axis=0), 1.0)
+    assert (res.scores >= 0).all()
 
 
 if __name__ == "__main__":

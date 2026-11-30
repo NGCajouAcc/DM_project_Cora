@@ -1,0 +1,27 @@
+# Key numbers (generated)
+
+- Exp1 best mean validation beta: PPR directed = 0.5
+- Exp1 best mean validation beta: RWR directed = 0.5
+- Exp1 best mean validation beta: PPR undirected = 0.9
+- Exp1 best mean validation beta: RWR undirected = 0.95
+- Wilcoxon PPR (undirected) vs PPR (directed): MRR 0.319 vs 0.208, p = 9.5e-103
+- Wilcoxon RWR (undirected) vs RWR (directed): MRR 0.304 vs 0.207, p = 7.6e-77
+- Wilcoxon PPR (undirected) vs RWR (undirected): MRR 0.319 vs 0.304, p = 5.2e-05
+- Wilcoxon PPR (directed) vs RWR (directed): MRR 0.208 vs 0.207, p = 3.2e-01
+- Wilcoxon PPR (undirected) vs Text (TF-IDF) (-): MRR 0.319 vs 0.121, p = 3.2e-107
+- Wilcoxon RWR (undirected) vs Text (TF-IDF) (-): MRR 0.304 vs 0.121, p = 4.4e-103
+- Wilcoxon PPR (directed) vs Text (TF-IDF) (-): MRR 0.208 vs 0.121, p = 1.9e-01
+- Wilcoxon PPR (undirected) vs PR (undirected): MRR 0.319 vs 0.063, p = 2.5e-229
+- Wilcoxon Text (TF-IDF) (-) vs Popularity (-): MRR 0.121 vs 0.063, p = 4.8e-14
+- Long tail (hidden paper cited 0-1 times), Recall@10: Popularity - 0.00, Text (TF-IDF) - 0.35, PR undirected 0.00, PPR directed 0.11, PPR undirected 0.36, RWR undirected 0.36
+- Reachability directed: <10 reachable 52.3%, 0 reachable 17.3%, hidden paper reachable 33.5%
+- Reachability undirected: <10 reachable 4.5%, 0 reachable 1.2%, hidden paper reachable 94.4%
+- PPR vs RWR top-10 (directed, q cited by others = False): 1138 queries, identical 100.0%, mean overlap 1.00
+- PPR vs RWR top-10 (directed, q cited by others = True): 862 queries, identical 100.0%, mean overlap 1.00
+- PPR vs RWR top-10 (undirected, q cited by others = False): 1138 queries, identical 100.0%, mean overlap 1.00
+- PPR vs RWR top-10 (undirected, q cited by others = True): 862 queries, identical 24.8%, mean overlap 0.71
+- Hidden paper also cites q in 4.2% of test queries
+- Runtime at beta=0.85 (600 queries as one matrix): PPR directed 175 it, 8.52 ms/query, RWR directed 175 it, 8.51 ms/query, PPR undirected 175 it, 7.96 ms/query, RWR undirected 175 it, 7.95 ms/query
+- Exp2 directed walk P@50: k=1 0.174, k=5 0.269, k=20 0.448
+- Exp2 undirected walk P@50: k=1 0.539, k=5 0.695, k=20 0.785
+- Exp2 text P@50: k=1 0.310, k=5 0.517, k=20 0.716

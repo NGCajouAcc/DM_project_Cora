@@ -8,6 +8,9 @@ import scipy.sparse as sp
 from .data import adjacency
 
 
+# --------------------------------------------------------------------------- #
+# Exp 1: held-out citation split (leave-one-reference-out)
+# --------------------------------------------------------------------------- #
 @dataclass
 class CitationSplit:
     train_edges: np.ndarray
@@ -43,6 +46,9 @@ def exclusion_mask(n: int, train_edges: np.ndarray, queries: np.ndarray) -> sp.c
     return sp.csr_matrix((np.ones(indptr[-1]), np.concatenate(rows), indptr), shape=(len(queries), n))
 
 
+# --------------------------------------------------------------------------- #
+# Baselines (not counted as course algorithms)
+# --------------------------------------------------------------------------- #
 def popularity_scores(n: int, train_edges: np.ndarray) -> np.ndarray:
     return np.bincount(train_edges[:, 1], minlength=n).astype(float)
 
@@ -64,36 +70,58 @@ def text_scores(tfidf: sp.csr_matrix, query_rows: list[np.ndarray]) -> np.ndarra
     return np.column_stack(cols)
 
 
-def ranks_and_topk(scores: np.ndarray, excl: sp.csr_matrix, targets: np.ndarray,
-                   rng: np.random.Generator, k: int = 10) -> tuple[np.ndarray, np.ndarray]:
-    n, nq = scores.shape
-    ranks = np.empty(nq)
-    top = np.empty((nq, k), dtype=np.int64)
-    for j in range(nq):
-        s = scores[:, j].copy()
-        s[excl[j].indices] = -np.inf
-        tie = rng.random(n)
-        order = np.lexsort((tie, -s))
-        top[j] = order[:k]
-        t = targets[j]
-        ranks[j] = np.flatnonzero(order == t)[0] + 1 if np.isfinite(s[t]) else np.inf
-    return ranks, top
-
-
+# --------------------------------------------------------------------------- #
+# Metrics
+# --------------------------------------------------------------------------- #
 def target_ranks(scores: np.ndarray, excl: sp.csr_matrix, targets: np.ndarray,
                  rng: np.random.Generator) -> np.ndarray:
-    return ranks_and_topk(scores, excl, targets, rng)[0]
+    n, nq = scores.shape
+    ranks = np.empty(nq)
+    for k in range(nq):
+        s = scores[:, k].copy()
+        s[excl[k].indices] = -np.inf
+        t = targets[k]
+        if not np.isfinite(s[t]):
+            ranks[k] = np.inf
+            continue
+        tie = rng.random(n)
+        greater = (s > s[t]).sum()
+        equal = ((s == s[t]) & (tie < tie[t])).sum()
+        ranks[k] = 1 + greater + equal
+    return ranks
 
 
-def coverage_at_k(top: np.ndarray, n: int) -> float:
-    return len(np.unique(top)) / n
+def top_k(scores: np.ndarray, excl: sp.csr_matrix, k: int, rng) -> np.ndarray:
+    out = np.empty((scores.shape[1], k), dtype=np.int64)
+    for j in range(scores.shape[1]):
+        s = scores[:, j].copy()
+        s[excl[j].indices] = -np.inf
+        order = np.lexsort((rng.random(len(s)), -s))
+        out[j] = order[:k]
+    return out
 
 
 def rank_metrics(ranks: np.ndarray, ks=(5, 10, 20)) -> dict:
+    """Single relevant item per query: Recall@K (= hit rate), NDCG@K, MRR."""
     m = {}
     for k in ks:
         hit = ranks <= k
         m[f"Recall@{k}"] = hit.mean()
         m[f"NDCG@{k}"] = np.where(hit, 1.0 / np.log2(ranks + 1), 0.0).mean()
     m["MRR"] = np.where(np.isfinite(ranks), 1.0 / ranks, 0.0).mean()
+    return m
+
+
+def precision_ndcg_binary(order: np.ndarray, relevant: np.ndarray, ks=(10, 50, 100)) -> dict:
+    rel = relevant[order].astype(float)
+    m = {}
+    n_rel = int(rel.sum())
+    for k in ks:
+        gains = rel[:k] / np.log2(np.arange(2, k + 2))
+        ideal = (1.0 / np.log2(np.arange(2, min(k, n_rel) + 2))).sum()
+        m[f"P@{k}"] = rel[:k].mean()
+        m[f"NDCG@{k}"] = gains.sum() / ideal if ideal > 0 else 0.0
+    # average precision over the full ranking
+    hits = np.cumsum(rel)
+    m["AP"] = (hits / np.arange(1, len(rel) + 1) * rel).sum() / max(n_rel, 1)
     return m
