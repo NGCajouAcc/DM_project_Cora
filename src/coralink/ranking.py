@@ -1,42 +1,60 @@
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass
+
 import numpy as np
 import scipy.sparse as sp
 
 
 def transition_matrix(adj: sp.csr_matrix) -> sp.csr_matrix:
-    """Column-stochastic transition matrix M[j, i] = 1/outdeg(i)."""
     outdeg = np.asarray(adj.sum(axis=1)).ravel()
     inv = np.divide(1.0, outdeg, out=np.zeros_like(outdeg), where=outdeg > 0)
     return (sp.diags(inv) @ adj).T.tocsr()
 
 
-def power_iteration_single(M: sp.csr_matrix, v: np.ndarray, beta: float = 0.85,
-                           tol: float = 1e-8, max_iter: int = 500) -> np.ndarray:
-    """Naive power iteration without explicit dead-end mass re-insertion."""
-    n = M.shape[0]
-    r = np.full(n, 1.0 / n, dtype=np.float64)
-    for _ in range(max_iter):
-        # Known limitation: dead-end columns leak mass instead of re-inserting through v
-        r_new = beta * (M @ r) + (1.0 - beta) * v
-        if np.abs(r_new - r).sum() < tol:
-            r = r_new
+@dataclass
+class PowerIterResult:
+    scores: np.ndarray  # (N, Q)
+    iterations: int
+    seconds: float
+
+
+def power_iteration(M: sp.csr_matrix, V: np.ndarray, beta: float,
+                    tol: float = 1e-12, max_iter: int = 1000) -> PowerIterResult:
+    V = np.asarray(V, dtype=np.float64)
+    if V.ndim == 1:
+        V = V[:, None]
+    n, q = V.shape
+    R = np.full((n, q), 1.0 / n, dtype=np.float64)
+    t0 = time.perf_counter()
+    it = 0
+    for it in range(1, max_iter + 1):
+        R_new = beta * (M @ R)
+        R_new += (1.0 - R_new.sum(axis=0, keepdims=True)) * V
+        delta = np.abs(R_new - R).sum(axis=0).max()
+        R = R_new
+        if delta < tol:
             break
-        r = r_new
-    return r
+    return PowerIterResult(R, it, time.perf_counter() - t0)
 
 
-def pagerank(M: sp.csr_matrix, beta: float = 0.85) -> np.ndarray:
+def pagerank(M: sp.csr_matrix, beta: float, **kw) -> PowerIterResult:
     n = M.shape[0]
-    v = np.full(n, 1.0 / n)
-    return power_iteration_single(M, v, beta=beta)
+    return power_iteration(M, np.full((n, 1), 1.0 / n), beta, **kw)
 
 
-def personalized_pagerank(M: sp.csr_matrix, seed_set, beta: float = 0.85) -> np.ndarray:
-    n = M.shape[0]
-    v = np.zeros(n)
-    seed_set = np.asarray(seed_set, dtype=np.int64)
-    v[seed_set] = 1.0 / len(seed_set)
-    return power_iteration_single(M, v, beta=beta)
+def teleport_matrix(n: int, seed_sets: list[np.ndarray]) -> np.ndarray:
+    V = np.zeros((n, len(seed_sets)))
+    for k, s in enumerate(seed_sets):
+        s = np.asarray(s, dtype=np.int64)
+        V[s, k] = 1.0 / len(s)
+    return V
 
 
-def random_walk_with_restart(M: sp.csr_matrix, node: int, beta: float = 0.85) -> np.ndarray:
-    return personalized_pagerank(M, [node], beta=beta)
+def personalized_pagerank(M, seed_sets, beta, **kw) -> PowerIterResult:
+    return power_iteration(M, teleport_matrix(M.shape[0], seed_sets), beta, **kw)
+
+
+def random_walk_with_restart(M, nodes, beta, **kw) -> PowerIterResult:
+    return power_iteration(M, teleport_matrix(M.shape[0], [[q] for q in nodes]), beta, **kw)

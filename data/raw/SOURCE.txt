@@ -1,0 +1,6 @@
+source: https://raw.githubusercontent.com/tkipf/pygcn/master/data/cora/*
+accessed (UTC): 2026-11-30 13:18
+sha256:
+  b8ebed0fd45e53995abafd1b70cf6a9fcc8f86abc5826d69b97fe6ca46e9c8ee  cora.content
+  ec1a372391b7f0f60a6aff0084e8abd8f19f0faa7e1f2441a41c492042d5945e  cora.cites
+  ecfcfcdc830c6fe49a148c318044cd65d8335c9442c6ba5d9fba1bcee9bc7a0d  README
