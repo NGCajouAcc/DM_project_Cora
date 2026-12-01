@@ -1,0 +1,3 @@
+graph,test queries,same selected β,identical target rank
+directed,2000,1.00,1.000
+undirected,2000,0.60,0.575
