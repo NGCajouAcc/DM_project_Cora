@@ -12,11 +12,9 @@ from scipy import stats
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from coralink.data import adjacency, load_cora  # noqa: E402
-from coralink.evaluation import (citation_split, exclusion_mask, popularity_scores,  # noqa: E402
-                                 rank_metrics, target_ranks, text_scores, tfidf_matrix, top_k)
-from coralink.ranking import (pagerank, personalized_pagerank,  # noqa: E402
-                              random_walk_with_restart, transition_matrix)
+from coralink.data import adjacency, load_cora
+from coralink.evaluation import (citation_split, exclusion_mask, popularity_scores, rank_metrics, target_ranks, text_scores, tfidf_matrix, top_k)
+from coralink.ranking import (pagerank, personalized_pagerank, random_walk_with_restart, transition_matrix)
 
 BETAS = [0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95]
 GRAPHS = {"directed": False, "undirected": True}
@@ -45,14 +43,10 @@ def main(args):
         excl = {"val": excl_all[:nv], "test": excl_all[nv:]}
         refs = known_refs(sp_.train_edges, allq)
         has_inlink = np.isin(allq, sp_.train_edges[:, 1])
-        train_set = set(map(tuple, sp_.train_edges.tolist()))
-        tgt_all = np.concatenate([tg["val"], tg["test"]])
-        target_cites_q = np.array([(int(t), int(q)) in train_set for q, t in zip(allq, tgt_all)])
         n_known = np.array([len(r) for r in refs])
         tgt_pop = popularity_scores(n, sp_.train_edges)
 
         def record(method, graph, beta, scores, rt=None, it=None):
-            """scores: (N, |allq|) or (N, 1) for query-independent methods."""
             if scores.shape[1] == 1:
                 scores = np.repeat(scores, len(allq), axis=1)
             res = {}
@@ -93,7 +87,6 @@ def main(args):
                         mask[excl_all[j].indices] = False
                         cand = np.flatnonzero(mask)
                         a, b = ppr.scores[cand, j], rwr.scores[cand, j]
-                        t_j = tg["test"][j - nv]
                         ta = set(cand[np.lexsort((tie[cand], -a))[:10]])
                         tb = set(cand[np.lexsort((tie[cand], -b))[:10]])
                         degenerate = np.ptp(a) == 0 or np.ptp(b) == 0
@@ -107,8 +100,7 @@ def main(args):
                         equiv_rows.append(dict(rep=rep, graph=gname, beta=beta, query=int(allq[j]),
                                                q_has_inlink=bool(has_inlink[j]), spearman=rho,
                                                top10_overlap=len(ta & tb) / 10, max_rel_diff=diff,
-                                               reachable_candidates=int((a > 0).sum()),
-                                               target_reachable=bool(ppr.scores[t_j, j] > 0)))
+                                               reachable_candidates=int((a > 0).sum())))
 
         g = pd.DataFrame([r for r in grid_rows if r["rep"] == rep])
         for (method, gname), sub in g[g.method.isin(["PR", "PPR", "RWR"])].groupby(["method", "graph"]):
@@ -129,8 +121,7 @@ def main(args):
                 perq_rows.append(dict(rep=rep, method=name, graph=gname, beta=beta, query=int(q),
                                       target=int(tg["test"][i]), rank=res["test"][i],
                                       n_known_refs=int(n_known[j]), q_has_inlink=bool(has_inlink[j]),
-                                      target_citations=int(tgt_pop[tg["test"][i]]),
-                                      target_cites_q=bool(target_cites_q[j])))
+                                      target_citations=int(tgt_pop[tg["test"][i]])))
         print(f"rep {rep} done", flush=True)
 
     pd.DataFrame(grid_rows).to_csv(out / "exp1_beta_grid.csv", index=False)
@@ -139,8 +130,7 @@ def main(args):
     pd.DataFrame(runtime_rows).to_csv(out / "exp1_runtime.csv", index=False)
     pd.DataFrame(chosen_rows).to_csv(out / "exp1_selected_beta.csv", index=False)
     (out / "exp1_config.json").write_text(json.dumps(vars(args) | {"betas": BETAS,
-                                                                    "select_metric": SELECT_METRIC}, indent=2),
-                                         encoding="utf-8")
+                                                                   "select_metric": SELECT_METRIC}, indent=2))
 
 
 if __name__ == "__main__":

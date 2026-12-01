@@ -15,7 +15,7 @@ def transition_matrix(adj: sp.csr_matrix) -> sp.csr_matrix:
 
 @dataclass
 class PowerIterResult:
-    scores: np.ndarray  # (N, Q)
+    scores: np.ndarray   # (N, Q)
     iterations: int
     seconds: float
 

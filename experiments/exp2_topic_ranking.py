@@ -10,9 +10,9 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from coralink.data import adjacency, load_cora  # noqa: E402
-from coralink.evaluation import precision_ndcg_binary, tfidf_matrix  # noqa: E402
-from coralink.ranking import pagerank, personalized_pagerank, transition_matrix  # noqa: E402
+from coralink.data import adjacency, load_cora
+from coralink.evaluation import precision_ndcg_binary, tfidf_matrix
+from coralink.ranking import pagerank, personalized_pagerank, transition_matrix
 
 BETAS = [0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95]
 SEED_SIZES = [1, 2, 5, 10, 20]
@@ -47,7 +47,6 @@ def main(args):
     for rep in range(args.repeats):
         rng = np.random.default_rng(rep)
         pools = stratified_pools(y, rng)
-        # seed sets: (class, k, draw)
         sets, meta = [], []
         for c in range(len(cora.label_names)):
             cand = pools["seed"][y[pools["seed"]] == c]
@@ -72,7 +71,6 @@ def main(args):
             M = transition_matrix(adjacency(n, cora.edges, undirected=und))
             for beta in BETAS:
                 log("PR", gname, beta, pagerank(M, beta).scores)
-                # k = 1 columns are RWR, k >= 2 are PPR (same routine, teleport over the seed set)
                 log("PPR/RWR", gname, beta, personalized_pagerank(M, sets, beta).scores)
         print(f"rep {rep} done", flush=True)
 
@@ -82,7 +80,7 @@ def main(args):
     df.to_csv(out / "exp2_topic_ranking_all.csv", index=False)
     (out / "exp2_config.json").write_text(json.dumps(vars(args) | {
         "betas": BETAS, "seed_sizes": SEED_SIZES, "select_metric": SELECT_METRIC,
-        "pools": "seed 40% / val 20% / test 40%, stratified"}, indent=2), encoding="utf-8")
+        "pools": "seed 40% / val 20% / test 40%, stratified"}, indent=2))
 
 
 if __name__ == "__main__":

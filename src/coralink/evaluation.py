@@ -22,6 +22,9 @@ class CitationSplit:
 
 def citation_split(n: int, edges: np.ndarray, n_val: int, n_test: int, seed: int,
                    min_outdeg: int = 2) -> CitationSplit:
+    """Pick disjoint validation/test query papers among papers citing >= min_outdeg papers,
+    hide ONE random reference per query, and remove all hidden edges from the graph.
+    Every query therefore keeps >= 1 known reference (its PPR seed set)."""
     rng = np.random.default_rng(seed)
     outdeg = np.bincount(edges[:, 0], minlength=n)
     eligible = np.flatnonzero(outdeg >= min_outdeg)
@@ -38,6 +41,9 @@ def citation_split(n: int, edges: np.ndarray, n_val: int, n_test: int, seed: int
 
 
 def exclusion_mask(n: int, train_edges: np.ndarray, queries: np.ndarray) -> sp.csr_matrix:
+    """Candidates that are never recommended for query q: q itself and the papers q already
+    cites in the training graph (its known references). Papers that cite q are NOT excluded:
+    Cora contains 151 mutually-citing pairs, so 'newer papers cannot be cited' does not hold."""
     a = adjacency(n, train_edges)
     rows = []
     for q in queries:
@@ -50,10 +56,12 @@ def exclusion_mask(n: int, train_edges: np.ndarray, queries: np.ndarray) -> sp.c
 # Baselines (not counted as course algorithms)
 # --------------------------------------------------------------------------- #
 def popularity_scores(n: int, train_edges: np.ndarray) -> np.ndarray:
+    """Citation count (in-degree) in the training graph."""
     return np.bincount(train_edges[:, 1], minlength=n).astype(float)
 
 
 def tfidf_matrix(words: sp.csr_matrix) -> sp.csr_matrix:
+    """Row-L2-normalised TF-IDF of the binary Cora word vectors (idf = log(N / df))."""
     n = words.shape[0]
     df = np.asarray((words > 0).sum(axis=0)).ravel()
     idf = np.log(n / np.maximum(df, 1))
@@ -63,6 +71,8 @@ def tfidf_matrix(words: sp.csr_matrix) -> sp.csr_matrix:
 
 
 def text_scores(tfidf: sp.csr_matrix, query_rows: list[np.ndarray]) -> np.ndarray:
+    """Cosine similarity between each candidate and the mean TF-IDF vector of the query set.
+    Returns (N, Q)."""
     cols = []
     for rows in query_rows:
         centroid = np.asarray(tfidf[np.asarray(rows)].mean(axis=0)).ravel()
@@ -75,6 +85,8 @@ def text_scores(tfidf: sp.csr_matrix, query_rows: list[np.ndarray]) -> np.ndarra
 # --------------------------------------------------------------------------- #
 def target_ranks(scores: np.ndarray, excl: sp.csr_matrix, targets: np.ndarray,
                  rng: np.random.Generator) -> np.ndarray:
+    """1-based rank of each query's hidden target among allowed candidates.
+    scores: (N, Q). Ties are broken uniformly at random. Excluded target -> rank = inf."""
     n, nq = scores.shape
     ranks = np.empty(nq)
     for k in range(nq):
@@ -113,9 +125,10 @@ def rank_metrics(ranks: np.ndarray, ks=(5, 10, 20)) -> dict:
 
 
 def precision_ndcg_binary(order: np.ndarray, relevant: np.ndarray, ks=(10, 50, 100)) -> dict:
+    """For Exp 2: order = ranked node indices, relevant = boolean array over nodes."""
     rel = relevant[order].astype(float)
     m = {}
-    n_rel = int(rel.sum())
+    n_rel = int(relevant.sum())
     for k in ks:
         gains = rel[:k] / np.log2(np.arange(2, k + 2))
         ideal = (1.0 / np.log2(np.arange(2, min(k, n_rel) + 2))).sum()
