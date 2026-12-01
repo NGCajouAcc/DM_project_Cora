@@ -12,11 +12,11 @@ RAW_DIR = Path(__file__).resolve().parents[2] / "data" / "raw"
 
 @dataclass
 class Cora:
-    paper_ids: np.ndarray          # original paper ids, index i -> paper id
-    labels: np.ndarray             # int class index per node
+    paper_ids: np.ndarray
+    labels: np.ndarray
     label_names: list[str]
-    words: sp.csr_matrix           # (N, 1433) binary bag-of-words
-    edges: np.ndarray              # (E, 2) int array of (citing, cited) node indices
+    words: sp.csr_matrix
+    edges: np.ndarray
 
     @property
     def n(self) -> int:
@@ -39,7 +39,6 @@ def load_cora(raw_dir: Path | str = RAW_DIR) -> Cora:
 
 
 def adjacency(n: int, edges: np.ndarray, undirected: bool = False) -> sp.csr_matrix:
-    """A[i, j] = 1 if i -> j (citing -> cited). Undirected = symmetrised, binary."""
     a = sp.csr_matrix((np.ones(len(edges)), (edges[:, 0], edges[:, 1])), shape=(n, n))
     if undirected:
         a = a + a.T
