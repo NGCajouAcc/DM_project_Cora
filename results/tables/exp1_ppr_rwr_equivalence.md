@@ -1,6 +1,0 @@
-| graph      | q_has_inlink   |   queries |   spearman_mean |   spearman_min |   top10_overlap_mean |   top10_overlap_min |   max_rel_diff_max |   no_reachable_candidate |   under_10_reachable |
-|:-----------|:---------------|----------:|----------------:|---------------:|---------------------:|--------------------:|-------------------:|-------------------------:|---------------------:|
-| directed   | False          |      1138 |          1      |         1      |               1      |                   1 |             0      |                      210 |                  571 |
-| directed   | True           |       862 |          1      |         1      |               1      |                   1 |             0      |                      136 |                  476 |
-| undirected | False          |      1138 |          1      |         1      |               1      |                   1 |             0      |                       24 |                   64 |
-| undirected | True           |       862 |          0.9897 |         0.8681 |               0.7108 |                   0 |             0.9531 |                        0 |                   25 |

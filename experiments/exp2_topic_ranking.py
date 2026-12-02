@@ -33,7 +33,9 @@ def stratified_pools(labels, rng, fr=(0.4, 0.2, 0.4)):
 def evaluate(scores, pool, labels, c, rng):
     s = scores[pool]
     order = pool[np.lexsort((rng.random(len(pool)), -s))]
-    return precision_ndcg_binary(order, labels == c)
+    relevant = np.zeros(len(labels), dtype=bool)
+    relevant[pool] = labels[pool] == c
+    return precision_ndcg_binary(order, relevant)
 
 
 def main(args):
