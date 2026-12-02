@@ -39,8 +39,8 @@ run_all.sh                     # reproduces everything
 ```
 
 ## Data source and acquisition
-* **Dataset:** Cora (LINQS release) (Original source: McCallum et al. [1]; LINQS release described in Sen et al. [2].)
-* **Official URL:** <https://linqs-data.soe.ucsc.edu/public/lbc/cora.tgz> (`python scripts/download_data.py` downloads from LINQS and falls back to a verbatim mirror of the same two files (<https://github.com/tkipf/pygcn/tree/master/data/cora>))
+* **Dataset:** Cora (LINQS release) (https://linqs.org/datasets/) (Original source: McCallum et al. [1]; LINQS release described in Sen et al. [2].)
+* **Official URL:** <https://linqs-data.soe.ucsc.edu/public/datasets/cora/cora.zip> (`python scripts/download_data.py` downloads from LINQS and falls back to a verbatim mirror of the same two files (<https://github.com/tkipf/pygcn/tree/master/data/cora>))
 * **Format:** `cora.content` = `<paper_id> <1433 binary word attributes> <class>`;
   `cora.cites` = `<cited paper id> <citing paper id>` (edge direction citing → cited).
 
