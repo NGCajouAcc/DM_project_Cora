@@ -1,7 +1,9 @@
 PageRank, Personalized PageRank, RWR iteration
 
 ## Environment / setup
-
+```bash
+pip install -r requirements.txt
+```
 numpy>=2.0  
 
 scipy>=1.11  
@@ -20,7 +22,43 @@ pytest>=7.0     # test
 ## Overview
 
 ## Repository layout
+```
+data/raw/                      # Cora files (downloaded, not committed)
+scripts/download_data.py       # data acquisition + SHA-256 check
+src/coralink/data.py           # loading Cora, adjacency matrices
+src/coralink/ranking.py        # PR / PPR / RWR power iteration (team-written)
+src/coralink/evaluation.py     # splits, baselines, metrics (team-written)
+experiments/exp1_citation_recommendation.py
+experiments/exp2_topic_ranking.py
+experiments/make_tables_figures.py   # every results table and figure (report + extras)
+experiments/make_pipeline_figure.py
+tests/test_ranking.py          # correctness checks
+results/                       # raw experiment outputs (CSV) + results/tables/*.md|csv
+figures/                       # PNG figures (report figures 1–3 and extra plots)
+run_all.sh                     # reproduces everything
+```
 
 ## Data source and acquisition
+* **Dataset:** Cora (LINQS release) (Original source: McCallum et al. [1]; LINQS release described in Sen et al. [2].)
+* **Official URL:** <https://linqs-data.soe.ucsc.edu/public/lbc/cora.tgz> (`python scripts/download_data.py` downloads from LINQS and falls back to a verbatim mirror of the same two files (<https://github.com/tkipf/pygcn/tree/master/data/cora>))
+* **Format:** `cora.content` = `<paper_id> <1433 binary word attributes> <class>`;
+  `cora.cites` = `<cited paper id> <citing paper id>` (edge direction citing → cited).
 
-## Reproducing the results
+## Preprocessing
+1. Map paper ids to indices 0…2707; build the directed adjacency matrix (citing → cited).
+2. Build an undirected (symmetrised, binary) view as an alternative graph.
+3. Column-stochastic transition matrix `M[j, i] = 1/outdeg(i)`; dead ends (486 papers that cite
+   nothing inside the corpus) keep an all-zero column — their mass is re-inserted through the
+   teleport vector (DM_11 p. 40).
+4. TF-IDF weighting of the word vectors — used **only** by the Text (TF-IDF) baseline.
+
+## How To Run
+```bash
+python scripts/download_data.py
+python tests/test_ranking.py
+python experiments/exp1_citation_recommendation.py
+python experiments/exp2_topic_ranking.py
+python experiments/make_tables_figures.py            # results/tables/, figures/
+python experiments/make_pipeline_figure.py
+```
+All random seeds are fixed in the scripts; command-line options (`--repeats`, `--n-val`, `--n-test`,`--draws`) default to the reported configuration and are saved to `results/exp*_config.json`.
