@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TEXT, EDGE, FILL, GREY = "#191919", "#9a9a9a", "#f4f4f4", "#666666"
 ALG = {"PR": "#257de0", "PPR": "#f47230", "RWR": "#00b894"}
 
-fig, ax = plt.subplots(figsize=(7.2, 2.1))
+fig, ax = plt.subplots(figsize=(8.2, 3.9))
 ax.set_xlim(0, 100); ax.set_ylim(-12, 48); ax.axis("off")
 
 

@@ -35,6 +35,7 @@ def write_table(df: pd.DataFrame, name: str):
     (TAB / f"{name}.md").write_text(df.to_markdown(index=False))
 
 
+# ============================== Experiment 1 ============================== #
 def exp1():
     p = pd.read_csv(RES / "exp1_test_per_query.csv")
     p["graph"] = p["graph"].fillna("-")
@@ -52,6 +53,7 @@ def exp1():
     grid = pd.read_csv(RES / "exp1_beta_grid.csv")
     grid["graph"] = grid["graph"].fillna("-")
     sel = pd.read_csv(RES / "exp1_selected_beta.csv")
+    # coverage of the selected configurations (test part)
     cov = []
     for _, r in sel.iterrows():
         g = grid[(grid.rep == r.rep) & (grid.method == r.method) & (grid.graph == r.graph)
@@ -74,6 +76,7 @@ def exp1():
     t = pd.DataFrame(rows).rename(columns={"cov": "Coverage@10"})
     write_table(t, "exp1_main_results")
 
+    # paired Wilcoxon on per-query reciprocal rank (pooled over the 5 test splits)
     def rr(m, g):
         d = p[(p.method == m) & (p.graph == g)].sort_values(["rep", "query"])
         return (1 / d["rank"]).to_numpy()
@@ -91,6 +94,7 @@ def exp1():
                   "Wilcoxon p": "identical" if test is None else f"{test.pvalue:.2g}"})
     write_table(pd.DataFrame(w), "exp1_paired_tests")
 
+    # PPR-RWR equivalence
     e = pd.read_csv(RES / "exp1_ppr_rwr_equivalence.csv")
     eq = e.groupby(["graph", "q_has_inlink"]).agg(
         queries=("query", "size"), spearman_mean=("spearman", "mean"), spearman_min=("spearman", "min"),
@@ -108,15 +112,17 @@ def exp1():
                      "identical target rank": f"{(a['rank'].to_numpy() == b['rank'].to_numpy()).mean():.3f}"})
     write_table(pd.DataFrame(same), "exp1_ppr_rwr_identical_ranks")
 
+    # runtime
     rt = pd.read_csv(RES / "exp1_runtime.csv")
     rt["ms_per_query"] = rt.seconds_total / rt.n_queries * 1000
     r = rt[rt.beta == 0.85].groupby(["method", "graph"]).agg(
         iterations=("iterations", "mean"), seconds_for_all_queries=("seconds_total", "mean"),
         ms_per_query=("ms_per_query", "mean")).reset_index()
-    r.loc[r.method == "PR", "ms_per_query"] = np.nan
+    r.loc[r.method == "PR", "ms_per_query"] = np.nan   # PR is computed once, not per query
     write_table(r.round(3), "exp1_runtime_beta085")
 
-    fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.8), sharey=True)
+    # ---- Figure: beta sensitivity on validation ----------------------------
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.1), sharey=True)
     v = grid[grid.part == "val"]
     base = v[v.method.isin(BASE_ORDER)].groupby("method")["NDCG@10"].mean()
     for ax, g in zip(axes, ("directed", "undirected")):
@@ -134,6 +140,7 @@ def exp1():
     axes[0].legend(loc="upper left", ncol=3, fontsize=8, bbox_to_anchor=(0, 1.02))
     fig.savefig(FIG / "fig_exp1_beta_sensitivity.png"); plt.close(fig)
 
+    # ---- Figure: main test results (Recall@10) ------------------------------
     fig, ax = plt.subplots(figsize=(7.2, 2.8))
     labels, means, stds, colors = [], [], [], []
     for m, g in order:
@@ -152,6 +159,7 @@ def exp1():
     ax.grid(axis="x", visible=False)
     fig.savefig(FIG / "fig_exp1_test_recall10.png"); plt.close(fig)
 
+    # ---- Figure + table: error analysis by popularity of the hidden reference
     bins = [-1, 1, 4, 9, 10_000]
     names = ["0–1", "2–4", "5–9", "≥10"]
     p["target_bucket"] = pd.cut(p.target_citations, bins=bins, labels=names)
@@ -167,7 +175,7 @@ def exp1():
                 "exp1_recall10_by_target_citations")
     write_table(bt[bt.method == "PPR"][["bucket", "n"]].rename(columns={"n": "test queries per split"}),
                 "exp1_target_bucket_sizes")
-    fig, ax = plt.subplots(figsize=(7.2, 2.6))
+    fig, ax = plt.subplots(figsize=(7.2, 2.15))
     w_ = 0.16
     for i, (m, g) in enumerate(sel_methods):
         d = bt[bt.method == m].set_index("bucket").reindex(names)
@@ -183,6 +191,7 @@ def exp1():
     ax.grid(axis="x", visible=False)
     fig.savefig(FIG / "fig_exp1_by_target_popularity.png"); plt.close(fig)
 
+    # by number of known references (number of seed papers of PPR)
     rows = []
     for m, g in sel_methods:
         d = p[(p.method == m) & (p.graph == g)]
@@ -193,10 +202,12 @@ def exp1():
                 "exp1_recall10_by_known_refs")
 
 
+# ============================== Experiment 2 ============================== #
 def exp2():
     d = pd.read_csv(RES / "exp2_topic_ranking_all.csv")
     d["graph"] = d["graph"].fillna("-")
     metric = "P@50"
+    # beta per (method, graph, rep) chosen on validation pool, averaged over classes, k, draws
     chosen = (d[(d.part == "val") & d.method.isin(["PR", "PPR", "RWR"])]
               .groupby(["rep", "method", "graph", "beta"])[metric].mean().reset_index()
               .sort_values([metric, "beta"], ascending=[False, True])
@@ -222,11 +233,13 @@ def exp2():
     write_table(chosen.groupby(["method", "graph"]).beta.agg(lambda s: "/".join(f"{x:g}" for x in s))
                 .reset_index(), "exp2_selected_beta")
 
+    # per-class P@50 at k=5 (undirected PPR vs text)
     pc = (tt[(tt.k == 5) & (tt.graph.isin(["undirected", "-"])) & tt.method.isin(["PPR", "Text (TF-IDF)", "Random"])]
           .groupby(["cls", "method"])["P@50"].mean().unstack().round(3).reset_index())
     write_table(pc, "exp2_per_class_p50_k5")
 
-    fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.8), sharey=True)
+    # ---- Figure: P@50 vs number of seed papers --------------------------------------
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.1), sharey=True)
     ks = sorted(tt.k.unique())
     for ax, g in zip(axes, ("directed", "undirected")):
         pp = tt[(tt.graph == g) & tt.method.isin(["PPR", "RWR"])].groupby(["k", "rep"])[metric].mean().groupby("k").agg(["mean", "std"])
@@ -242,10 +255,11 @@ def exp2():
         ax.set_title(f"{g} graph", fontsize=9, color=TEXT)
         ax.set_xlabel("number of seed papers k (log scale)")
     axes[0].set_ylabel("Test Precision@50 (topic match)")
-    axes[0].legend(fontsize=7.5, loc="upper left")
+    axes[1].legend(fontsize=7, loc="lower right", bbox_to_anchor=(1, 0.08))
     fig.savefig(FIG / "fig_exp2_seed_size.png"); plt.close(fig)
 
 
+# ============================== Data figure =============================== #
 def data_stats():
     import sys
     sys.path.insert(0, str(ROOT / "src"))
