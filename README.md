@@ -93,12 +93,12 @@ All random seeds are fixed in the scripts; command-line options (`--repeats`, `-
 3. Column-stochastic transition matrix `M[j, i] = 1/outdeg(i)`; dead ends (486 papers that cite
    nothing inside the corpus) keep an all-zero column — their mass is re-inserted through the
    teleport vector (DM_11 p. 40).
-4. TF-IDF weighting of the word vectors — used **only** by the Text (TF-IDF) baseline.
+4. TF-IDF weighting of the word vectors — used only by the Text (TF-IDF) baseline.
 
 ## Algorithms (implemented by the author, `src/coralink/ranking.py`)
 `r ← βMr;  r ← r + (1 − Σr)·v` iterated until the L1 change < 1e-12, started from `v`.
 * PR: `v` uniform over all papers. PPR: `v` uniform over the set S of seed papers. RWR: `v` = one-hot on q.
-* Validated against two worked examples in DM_11 (pp. 33 and 46) and against `networkx.pagerank`
+* Validated against two worked examples in DM_11 (33 and 46p) and against `networkx.pagerank`
   (max difference < 1e-9) — `python tests/test_ranking.py`.
 * β (follow-link probability) grid {0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95}; chosen on validation data only.
 * Changing β or the graph view is a sensitivity study, not an additional algorithm.
