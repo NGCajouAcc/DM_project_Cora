@@ -1,0 +1,7 @@
+# raw data is downloaded by scripts/download_data.py (redistribution terms are not stated)
+data/raw/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+results/*_log.txt

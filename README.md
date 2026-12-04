@@ -26,15 +26,19 @@ run_all.sh                     # reproduces everything
 ```bash
 pip install -r requirements.txt
 ```
-numpy>=2.0  
+numpy>=1.26
 
-scipy>=1.11  
+scipy>=1.11
 
-pandas>=2.0  
+pandas>=2.2
 
-networkx>=3.0   # test  
+networkx>=3.2
 
-pytest>=7.0     # test  
+matplotlib>=3.8
+
+tabulate>=0.9
+
+pytest>=7.0 
 
 ## How To Run
 ```bash
